@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taiwan Robotics Meetup 2026 Apr — 抽獎</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #ffffff; --fg:        #000000;
+  --panel-bg:  #f9f9f9; --border:    #e0e0e0;
+  --muted:     #999999; --subtle:    #666666;
+  --faint:     #444444; --hover-bg:  #f0f0f0;
+  --form-bg:   #f0f0f0; --input-bg:  #ffffff;
+  --accent-bg: #000000; --accent-fg: #ffffff;
+}
+body.dark {
+  --bg:        #111111; --fg:        #eeeeee;
+  --panel-bg:  #1a1a1a; --border:    #2e2e2e;
+  --muted:     #555555; --subtle:    #888888;
+  --faint:     #aaaaaa; --hover-bg:  #252525;
+  --form-bg:   #222222; --input-bg:  #1e1e1e;
+  --accent-bg: #eeeeee; --accent-fg: #111111;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  overflow: hidden; width: 100vw; height: 100vh;
+  transition: background 0.3s, color 0.3s;
+}
+
+#mainCanvas { position: fixed; top: 0; left: 0; width: calc(100vw - 280px); height: 100vh; display: block; }
+
+/* ── Right Panel ── */
+#prizePanel {
+  position: fixed; right: 0; top: 0; width: 280px; height: 100vh;
+  background: var(--panel-bg); border-left: 1px solid var(--border);
+  display: flex; flex-direction: column; padding: 20px 16px 16px; overflow-y: auto;
+  transition: background 0.3s, border-color 0.3s;
+}
+#prizePanel h2 { font-size: 18px; font-weight: 700; margin-bottom: 14px; letter-spacing: 0.05em; }
+
+.prize-card {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px; border-radius: 10px;
+  border: 2px solid var(--border); margin-bottom: 8px; cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, color 0.2s,
+              opacity 0.45s, transform 0.45s, max-height 0.5s ease, margin 0.5s ease, padding 0.5s ease;
+  max-height: 80px; overflow: hidden; user-select: none;
+}
+.prize-card:hover { border-color: var(--muted); }
+.prize-card.selected { border-color: var(--accent-bg); background: var(--accent-bg); color: var(--accent-fg); }
+.prize-card.claimed {
+  opacity: 0; transform: translateX(30px); max-height: 0;
+  margin-bottom: 0; padding-top: 0; padding-bottom: 0; pointer-events: none;
+}
+.prize-icon { font-size: 22px; flex-shrink: 0; }
+.prize-name { font-size: 13px; font-weight: 700; line-height: 1.3; }
+
+.section-divider { font-size: 11px; color: var(--muted); margin: 12px 0 8px; letter-spacing: 0.1em; }
+
+#staffToggle { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; padding: 8px 0; user-select: none; }
+#staffToggle input { cursor: pointer; width: 15px; height: 15px; }
+#poolCount { font-size: 11px; color: var(--subtle); margin-top: 6px; }
+#csvUploadLabel {
+  display: inline-block; margin-top: 8px; padding: 5px 10px;
+  border: 1px solid var(--border); border-radius: 6px;
+  font-size: 12px; color: var(--subtle); cursor: pointer; user-select: none; transition: background 0.15s;
+}
+#csvUploadLabel:hover { background: var(--hover-bg); }
+#csvHint { font-size: 10px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+
+.winners-section { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+.winners-section summary { font-size: 12px; color: var(--subtle); cursor: pointer; user-select: none; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.winner-entry { font-size: 11px; color: var(--faint); padding: 4px 0; border-bottom: 1px solid var(--border); line-height: 1.4; }
+#saveWinnersBtn {
+  margin-left: auto; background: none; border: 1px solid var(--border); border-radius: 4px;
+  padding: 1px 6px; cursor: pointer; font-size: 11px; color: var(--subtle); line-height: 1.4; transition: background 0.15s;
+}
+#saveWinnersBtn:hover { background: var(--hover-bg); }
+
+/* ── Prize Edit Mode ── */
+#prizeHeader { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; }
+#prizeHeader h2 { margin-bottom: 0; margin-right: auto; }
+.panel-btn {
+  background: none; border: 1px solid var(--border); border-radius: 6px;
+  padding: 4px 9px; cursor: pointer; font-size: 12px; color: var(--subtle);
+  font-family: inherit; transition: background 0.15s; flex-shrink: 0;
+}
+.panel-btn:hover { background: var(--hover-bg); }
+.panel-btn.active { background: var(--accent-bg); color: var(--accent-fg); border-color: var(--accent-bg); }
+.prize-del-btn {
+  margin-left: auto; flex-shrink: 0; background: none; border: none; cursor: pointer;
+  color: var(--muted); font-size: 15px; padding: 0 2px; line-height: 1; transition: color 0.15s;
+}
+.prize-del-btn:hover { color: #e00; }
+#addPrizeForm { display: none; margin-bottom: 10px; padding: 10px; background: var(--form-bg); border-radius: 8px; }
+#addPrizeForm.visible { display: block; }
+.add-row { display: flex; gap: 6px; margin-bottom: 6px; }
+.add-input {
+  flex: 1; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px;
+  font-size: 12px; font-family: inherit; min-width: 0; background: var(--input-bg); color: var(--fg);
+}
+.add-input-icon { width: 40px; flex: none; text-align: center; }
+.add-input-count { width: 52px; flex: none; }
+#addPrizeSubmit {
+  width: 100%; padding: 7px; border: none; border-radius: 6px;
+  background: var(--accent-bg); color: var(--accent-fg); font-size: 13px; font-weight: 700;
+  cursor: pointer; font-family: inherit; transition: opacity 0.15s;
+}
+#addPrizeSubmit:hover { opacity: 0.8; }
+
+/* ── Controls ── */
+#controls { position: fixed; bottom: 28px; left: 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; z-index: 100; }
+.circle-btn {
+  width: 60px; height: 60px; border-radius: 50%; border: none; cursor: pointer; font-size: 26px;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.15s, opacity 0.2s, box-shadow 0.2s;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+  user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.circle-btn:hover  { transform: scale(1.08); box-shadow: 0 6px 20px rgba(0,0,0,0.22); }
+.circle-btn:active { transform: scale(0.95); }
+.circle-btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; box-shadow: none; }
+#resetBtn   { background: #ff4500; color: #fff; }
+#whistleBtn { background: var(--accent-bg); color: var(--accent-fg); }
+
+/* ── Action Bar ── */
+#actionBar {
+  position: fixed; bottom: -110px; left: 0; width: calc(100vw - 280px);
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 16px 24px 22px; z-index: 50;
+  transition: bottom 0.55s cubic-bezier(0.34, 1.56, 0.64, 1); pointer-events: none;
+}
+#actionBar.visible { bottom: 0; pointer-events: auto; }
+#actionBarPrize { font-size: 15px; color: var(--faint); font-weight: 700; letter-spacing: 0.05em; }
+#actionBarBtns  { display: flex; gap: 12px; }
+.action-btn {
+  padding: 13px 28px; border-radius: 10px; border: 2px solid var(--accent-bg);
+  font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit;
+  transition: background 0.15s, color 0.15s, transform 0.1s; box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+}
+.action-btn:active { transform: scale(0.97); }
+#confirmBtn { background: var(--accent-bg); color: var(--accent-fg); }
+#confirmBtn:hover { opacity: 0.85; }
+#redrawBtn  { background: var(--bg); color: var(--fg); }
+#redrawBtn:hover { background: var(--hover-bg); }
+
+/* ── Loading ── */
+#loadingOverlay {
+  position: fixed; inset: 0; background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 999; font-size: 18px; gap: 12px;
+}
+.spinner {
+  width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--fg);
+  border-radius: 50%; animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Restore Banner ── */
+#restoreBanner {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+  background: var(--accent-bg); color: var(--accent-fg);
+  padding: 12px 20px; border-radius: 10px; font-size: 14px;
+  display: none; align-items: center; gap: 12px;
+  z-index: 200; box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+}
+#restoreBanner.visible { display: flex; }
+#restoreBanner button {
+  padding: 5px 12px; border-radius: 6px; border: none;
+  cursor: pointer; font-size: 13px; font-weight: 700; font-family: inherit;
+}
+#restoreYes { background: var(--bg); color: var(--fg); }
+#restoreNo  { background: rgba(128,128,128,0.3); color: var(--accent-fg); }
+</style>
+</head>
+<body>
+
+<canvas id="mainCanvas"></canvas>
+
+<div id="loadingOverlay"><div class="spinner"></div><div>載入名單中…</div></div>
+
+<div id="restoreBanner">
+  <span>偵測到上次抽獎進度，是否恢復？</span>
+  <button id="restoreYes">恢復</button>
+  <button id="restoreNo">重新開始</button>
+</div>
+
+<div id="prizePanel">
+  <div id="prizeHeader">
+    <h2>🎁 獎項</h2>
+    <button id="darkModeBtn" class="panel-btn" title="切換深色模式">🌙</button>
+    <button id="editPrizesBtn" class="panel-btn" title="編輯獎項">✏️ 編輯</button>
+  </div>
+  <div id="addPrizeForm">
+    <div class="add-row">
+      <input class="add-input add-input-icon"  id="newPrizeIcon"  placeholder="🎁" maxlength="4">
+      <input class="add-input"                 id="newPrizeName"  placeholder="獎項名稱">
+    </div>
+    <div class="add-row">
+      <input class="add-input add-input-count" id="newPrizeCount" type="number" min="1" value="1" placeholder="數量">
+      <button id="addPrizeSubmit">＋ 新增獎項</button>
+    </div>
+  </div>
+  <div id="prizeList"></div>
+  <div class="section-divider">── 設定 ──</div>
+  <label id="staffToggle"><input type="checkbox" id="includeStaff"> 包含工作人員</label>
+  <div id="poolCount"></div>
+  <label id="csvUploadLabel" title="載入 CSV 名單">
+    <span id="csvUploadText">📂 載入名單</span>
+    <input type="file" id="csvUpload" accept=".csv" style="display:none">
+  </label>
+  <div id="csvHint">必要欄位：全名（或姓名 / Name）</div>
+  <details class="winners-section">
+    <summary>
+      中獎紀錄
+      <button id="saveWinnersBtn" title="匯出 JSON" onclick="event.preventDefault();saveWinnersCSV()">⬇</button>
+    </summary>
+    <div id="winnersList"></div>
+  </details>
+</div>
+
+<div id="controls">
+  <button class="circle-btn" id="resetBtn"   title="重置 (Esc)">💥</button>
+  <button class="circle-btn" id="whistleBtn" disabled title="抽獎 (Space)">🗳️</button>
+</div>
+
+<div id="actionBar">
+  <div id="actionBarPrize"></div>
+  <div id="actionBarBtns">
+    <button class="action-btn" id="confirmBtn">✓ 確認領獎</button>
+    <button class="action-btn" id="redrawBtn">↩ 人不在，重抽</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════
+const STATE = { IDLE:'IDLE', SCATTER:'SCATTER', ZOOM:'ZOOM', WINNER_DISPLAY:'WINNER_DISPLAY' };
+let appState = STATE.IDLE;
+
+// Prizes are loaded from prizes.json (or DEFAULT_PRIZES_CONFIG as fallback)
+const DEFAULT_PRIZES_CONFIG = [
+  { name: 'NVIDIA Brev $100 Credit', icon: '🏆', count: 2 },
+  { name: '星巴克禮券',               icon: '☕', count: 5 },
+];
+let prizes = [];
+let isEditMode = false;
+
+function expandPrizesConfig(config) {
+  const result = [];
+  let counter = 0;
+  config.forEach(item => {
+    const count = item.count || 1;
+    for (let i = 1; i <= count; i++) {
+      counter++;
+      result.push({
+        id:     `prize_${counter}`,
+        name:   count > 1 ? `${item.name} #${i}` : item.name,
+        icon:   item.icon || '🎁',
+        status: 'available',
+      });
+    }
+  });
+  return result;
+}
+
+let allParticipants    = [];
+let rafflePool         = [];
+let skippedThisRound   = new Set();
+let permanentlyRemoved = new Set();
+let winnersLog         = [];
+let selectedPrizeId    = null;
+let currentWinner      = null;
+let includeStaff       = false;
+
+// ════════════════════════════════════════════════════════
+//  CSV PARSER
+// ════════════════════════════════════════════════════════
+function parseCSV(text) {
+  const lines = text.split('\n').filter(l => l.trim());
+  function splitLine(line) {
+    const res = []; let cur = '', inQ = false;
+    for (const c of line) {
+      if (c === '"') { inQ = !inQ; }
+      else if (c === ',' && !inQ) { res.push(cur.trim()); cur = ''; }
+      else cur += c;
+    }
+    res.push(cur.trim());
+    return res;
+  }
+  // Resolve column indices from header row (supports both simple and full formats)
+  const headers = splitLine(lines[0]).map(h => h.replace(/^\uFEFF/, '').trim());
+  const col = name => {
+    // Try exact match first, then partial match for flexibility
+    let i = headers.indexOf(name);
+    if (i === -1) i = headers.findIndex(h => h.includes(name));
+    return i;
+  };
+  // Name column: accept 全名, 姓名, Name (case-insensitive)
+  const iName  = (() => {
+    for (const k of ['全名', '姓名', 'name', 'Name', 'NAME'])  { const i = col(k); if (i !== -1) return i; }
+    return 0; // fall back to first column
+  })();
+  const iStat  = ['狀態', 'Status', 'status'].reduce((a, k) => a !== -1 ? a : col(k), -1);
+  const iStaff = ['工作人員', 'Staff', 'staff'].reduce((a, k) => a !== -1 ? a : col(k), -1);
+  return lines.slice(1).map((line, idx) => {
+    const cols = splitLine(line);
+    const raw  = (cols[iName]          || '').trim();
+    const stat = (iStat  >= 0 ? cols[iStat]  : '') || '';
+    const stf  = (iStaff >= 0 ? cols[iStaff] : '') || '';
+    if (!raw) return null;
+    // If status column exists and has a value, require one of the eligible keywords
+    const ELIGIBLE = ['完成', '通過', 'success', 'complete', 'approved'];
+    if (iStat >= 0 && stat && !ELIGIBLE.some(k => stat.toLowerCase().includes(k.toLowerCase()))) return null;
+    return { id: idx, name: raw.replace(/\s*\([^)]*\)/g, '').trim(), isStaff: stf.length > 0 };
+  }).filter(Boolean);
+}
+
+function buildRafflePool() {
+  rafflePool = allParticipants.filter(p =>
+    !permanentlyRemoved.has(p.id) && (includeStaff || !p.isStaff)
+  );
+  updatePoolCount();
+}
+
+function updatePoolCount() {
+  const el = document.getElementById('poolCount');
+  if (el) el.textContent =
+    `候選人：${rafflePool.filter(p => !skippedThisRound.has(p.id)).length} / ${rafflePool.length}`;
+}
+
+// ════════════════════════════════════════════════════════
+//  PARTICLE
+// ════════════════════════════════════════════════════════
+class Particle {
+  constructor(name, id) {
+    this.name = name;
+    this.id   = id;
+    this.resetIdle();
+  }
+
+  resetIdle() {
+    // 3D idle position — constrained so projection stays in viewport
+    this.x  = (Math.random() - 0.5) * 1.4;
+    this.y  = (Math.random() - 0.5) * 1.4;
+    this.z  = Math.random() * 1.6 - 0.8;
+    this.displayFontSize = null; // initialised on first draw
+    this.vx = (Math.random() - 0.5) * 0.00028;
+    this.vy = (Math.random() - 0.5) * 0.00028;
+    this.vz = (Math.random() - 0.5) * 0.00016;
+    // scatter velocity
+    this.svx = 0; this.svy = 0; this.svz = 0;
+    // screen-space position (used during orbit)
+    this.sx  = 0; this.sy = 0;
+    // zoom / orbit state
+    this.isWinner    = false;
+    this.orbitR      = 200;
+    this.orbitAngle  = Math.random() * Math.PI * 2;
+    this.orbitSpeed  = 0;
+    this.orbitTilt   = 0.4;
+    this.orbitDepth  = 0; // -1..1 for faux-depth during orbit
+    this.zoomStart   = { sx: 0, sy: 0 };
+    this.zoomProg    = 0;
+  }
+}
+
+// ════════════════════════════════════════════════════════
+//  PARTICLE SYSTEM
+// ════════════════════════════════════════════════════════
+class ParticleSystem {
+  constructor(canvas) {
+    this.canvas      = canvas;
+    this.ctx         = canvas.getContext('2d');
+    this.particles   = [];
+    this.focalLen    = 420;
+    this.depth       = 2;
+    this.cx = 0; this.cy = 0;
+    this.raf         = null;
+    this.lastTime    = 0;
+    this.timer       = null;
+    // zoom
+    this.zoomStart   = 0;
+    this.zoomDur     = 1600;
+    // winner font size animated
+    this.winnerSize  = 14;
+    this.winnerTargetSize = 14;
+    this.globalTime  = 0;
+  }
+
+  resize() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = this.canvas.clientWidth;
+    const h = this.canvas.clientHeight;
+    this.canvas.width  = w * dpr;
+    this.canvas.height = h * dpr;
+    this.ctx.scale(dpr, dpr);
+    this.cx = w / 2;
+    this.cy = h / 2;
+  }
+
+  project(x, y, z) {
+    const s = this.focalLen / (z + this.depth);
+    return { sx: this.cx + x * s, sy: this.cy + y * s, scale: s };
+  }
+
+  // depth style: z closer to -0.8 = near = big & opaque
+  _style(z) {
+    const t = 1 - (z + 0.8) / 1.6;  // -0.8→t=1 (near), 0.8→t=0 (far)
+    return { fontSize: 9 + t * 9, alpha: 0.18 + t * 0.65 };
+  }
+
+  syncWithPool(participants) {
+    const newIds  = new Set(participants.map(p => p.id));
+    this.particles = this.particles.filter(p => newIds.has(p.id));
+    const existing = new Set(this.particles.map(p => p.id));
+    for (const p of participants) {
+      if (!existing.has(p.id)) this.particles.push(new Particle(p.name, p.id));
+    }
+  }
+
+  start() {
+    this.lastTime = performance.now();
+    const loop = now => {
+      this.raf = requestAnimationFrame(loop);
+      const dt = Math.min(now - this.lastTime, 50);
+      this.lastTime = now;
+      this.globalTime += dt;
+      this._tick(dt, now);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+  stop() { if (this.raf) cancelAnimationFrame(this.raf); }
+
+  _tick(dt, now) {
+    const ctx = this.ctx;
+    const W = this.canvas.clientWidth, H = this.canvas.clientHeight;
+    ctx.clearRect(0, 0, W, H);
+
+    if (appState === STATE.IDLE) {
+      this._updateIdle(dt);
+      this._drawIdle(ctx, W, H, dt);
+    } else if (appState === STATE.SCATTER) {
+      this._updateScatter(dt);
+      this._drawIdle(ctx, W, H, dt);
+    } else if (appState === STATE.ZOOM) {
+      this._updateZoom(dt, now);
+      this._drawOrbit(ctx, W, H);
+    } else if (appState === STATE.WINNER_DISPLAY) {
+      this._updateOrbit(dt);
+      this._drawOrbit(ctx, W, H);
+    }
+  }
+
+  // ── IDLE ──
+  _updateIdle(dt) {
+    const W = this.canvas.clientWidth, H = this.canvas.clientHeight;
+    const PAD = 24;
+    for (const p of this.particles) {
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (p.z >  0.8) { p.vz *= -1; p.z =  0.8; }
+      if (p.z < -0.8) { p.vz *= -1; p.z = -0.8; }
+      const { sx, sy } = this.project(p.x, p.y, p.z);
+      if (sx < PAD)     p.vx =  Math.abs(p.vx);
+      if (sx > W - PAD) p.vx = -Math.abs(p.vx);
+      if (sy < PAD)     p.vy =  Math.abs(p.vy);
+      if (sy > H - PAD) p.vy = -Math.abs(p.vy);
+    }
+  }
+
+  _drawIdle(ctx, W, H, dt) {
+    const sorted = [...this.particles].sort((a, b) => b.z - a.z);
+    // Exponential lerp factor — frame-rate independent, ~150 ms time constant
+    const lerpK = 1 - Math.exp(-dt / 150);
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    for (const p of sorted) {
+      const { sx, sy } = this.project(p.x, p.y, p.z);
+      if (sx < -60 || sx > W + 60 || sy < -60 || sy > H + 60) continue;
+      const { fontSize, alpha } = this._style(p.z);
+      if (p.displayFontSize === null) p.displayFontSize = fontSize;
+      else p.displayFontSize += (fontSize - p.displayFontSize) * lerpK;
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle   = isDark ? '#eeeeee' : '#000000';
+      ctx.font = `${Math.round(p.displayFontSize)}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`;
+      ctx.fillText(p.name, sx, sy);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ── SCATTER ──
+  triggerScatter() {
+    for (const p of this.particles) {
+      const a = Math.random() * Math.PI * 2;
+      const e = (Math.random() - 0.5) * Math.PI;
+      const s = 0.004 + Math.random() * 0.007;
+      p.svx = Math.cos(a) * Math.cos(e) * s;
+      p.svy = Math.sin(e) * s;
+      p.svz = Math.sin(a) * Math.cos(e) * s * 0.35;
+    }
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = setTimeout(() => this._beginZoom(), 1200);
+  }
+
+  _updateScatter(dt) {
+    const W = this.canvas.clientWidth, H = this.canvas.clientHeight;
+    const PAD = 24;
+    for (const p of this.particles) {
+      p.x += p.svx * dt; p.y += p.svy * dt; p.z += p.svz * dt;
+      if (p.z >  0.8) { p.svz *= -1; p.z =  0.8; }
+      if (p.z < -0.8) { p.svz *= -1; p.z = -0.8; }
+      const { sx, sy } = this.project(p.x, p.y, p.z);
+      if (sx < PAD)     { p.svx =  Math.abs(p.svx); p.vx =  Math.abs(p.vx); }
+      if (sx > W - PAD) { p.svx = -Math.abs(p.svx); p.vx = -Math.abs(p.vx); }
+      if (sy < PAD)     { p.svy =  Math.abs(p.svy); p.vy =  Math.abs(p.vy); }
+      if (sy > H - PAD) { p.svy = -Math.abs(p.svy); p.vy = -Math.abs(p.vy); }
+      p.svx *= 0.992; p.svy *= 0.992; p.svz *= 0.992;
+    }
+  }
+
+  // ── ZOOM IN ──
+  _beginZoom() {
+    if (!currentWinner) return;
+    const W = this.canvas.clientWidth, H = this.canvas.clientHeight;
+
+    // Assign orbit params to non-winner particles
+    // Sort by random radius so they spread across the space
+    const others = this.particles.filter(p => p.id !== currentWinner.id);
+    others.forEach((p, i) => {
+      const { sx, sy } = this.project(p.x, p.y, p.z);
+      p.zoomStart  = { sx, sy };
+      p.isWinner   = false;
+      // spread orbits: mix of close and far radii
+      const minR   = Math.min(W, H) * 0.18;
+      const maxR   = Math.min(W, H) * 0.46;
+      p.orbitR     = minR + Math.random() * (maxR - minR);
+      p.orbitAngle = (i / others.length) * Math.PI * 2 + Math.random() * 0.8;
+      p.orbitSpeed = (0.00025 + Math.random() * 0.00035) * (Math.random() < 0.5 ? 1 : -1);
+      p.orbitTilt  = 0.25 + Math.random() * 0.45; // elliptical squash
+      p.orbitDepth = Math.random() * 2 - 1;       // faux-z for depth sorting
+      p.zoomProg   = 0;
+    });
+
+    // Winner particle
+    const wp = this.particles.find(p => p.id === currentWinner.id);
+    if (wp) {
+      const { sx, sy } = this.project(wp.x, wp.y, wp.z);
+      wp.zoomStart = { sx, sy };
+      wp.isWinner  = true;
+      wp.zoomProg  = 0;
+    }
+
+    this.winnerSize = 14;
+    this.zoomStart  = performance.now();
+    transitionTo(STATE.ZOOM);
+  }
+
+  _updateZoom(dt, now) {
+    const elapsed = now - this.zoomStart;
+    const t = Math.min(elapsed / this.zoomDur, 1.0);
+    const eased = easeOutBack(t);
+
+    // Update orbit angles during zoom so they're already moving
+    this._updateOrbit(dt);
+
+    // Update zoom progress for non-winner (lerp to orbit position)
+    for (const p of this.particles) {
+      p.zoomProg = eased;
+    }
+
+    // Grow winner font size
+    const targetSize = this.canvas.clientHeight * 0.18; // ~18% of canvas height
+    this.winnerSize  = 14 + (targetSize - 14) * easeOutBack(Math.min(t * 1.2, 1));
+
+    if (t >= 1.0) transitionTo(STATE.WINNER_DISPLAY);
+  }
+
+  _updateOrbit(dt) {
+    const W = this.canvas.clientWidth, H = this.canvas.clientHeight;
+    for (const p of this.particles) {
+      if (p.isWinner) continue;
+      p.orbitAngle += p.orbitSpeed * dt;
+      // screen position on ellipse centered at canvas center
+      p.sx = this.cx + Math.cos(p.orbitAngle) * p.orbitR;
+      p.sy = this.cy + Math.sin(p.orbitAngle) * p.orbitR * p.orbitTilt;
+      // Faux depth: oscillates as particle goes around
+      p.orbitDepth = Math.sin(p.orbitAngle);
+    }
+  }
+
+  _drawOrbit(ctx, W, H) {
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+
+    // Sort non-winner by depth (orbitDepth) — back-to-front
+    const others = this.particles
+      .filter(p => !p.isWinner)
+      .sort((a, b) => a.orbitDepth - b.orbitDepth);
+
+    // Draw "behind" particles (orbitDepth < 0) first
+    for (const p of others) {
+      let sx, sy;
+      if (appState === STATE.ZOOM && p.zoomProg < 1) {
+        // Lerp from scatter position to orbit position
+        const orbitSx = this.cx + Math.cos(p.orbitAngle) * p.orbitR;
+        const orbitSy = this.cy + Math.sin(p.orbitAngle) * p.orbitR * p.orbitTilt;
+        const { sx: scatterSx, sy: scatterSy } = this.project(p.x, p.y, p.z);
+        sx = scatterSx + (orbitSx - scatterSx) * p.zoomProg;
+        sy = scatterSy + (orbitSy - scatterSy) * p.zoomProg;
+      } else {
+        sx = p.sx; sy = p.sy;
+      }
+
+      // depth-based style: orbitDepth -1=far (small/faint), 1=near (larger/bright)
+      const t       = (p.orbitDepth + 1) / 2;
+      const fontSize = 9 + t * 8;
+      const alpha    = 0.15 + t * 0.60;
+
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle   = isDark ? '#eeeeee' : '#000000';
+      ctx.font = `${Math.round(fontSize)}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`;
+      ctx.fillText(p.name, sx, sy);
+    }
+
+    // Draw winner name large at center
+    const wp = this.particles.find(p => p.isWinner);
+    if (wp) {
+      let targetCx = this.cx, targetCy = this.cy;
+      // Slight breathing bob when fully revealed
+      if (appState === STATE.WINNER_DISPLAY) {
+        targetCy += Math.sin(this.globalTime * 0.0012) * 6;
+      }
+
+      // Optional: gentle pulsing glow behind the winner name
+      if (appState === STATE.WINNER_DISPLAY) {
+        const pulse = 0.06 + 0.04 * Math.sin(this.globalTime * 0.002);
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle   = isDark ? '#eeeeee' : '#000000';
+        ctx.font        = `bold ${Math.round(this.winnerSize * 1.08)}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`;
+        ctx.fillText(currentWinner.name, targetCx + 3, targetCy + 3);
+      }
+
+      ctx.globalAlpha = 1;
+      ctx.fillStyle   = isDark ? '#eeeeee' : '#000000';
+      ctx.font        = `bold ${Math.round(this.winnerSize)}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`;
+      ctx.fillText(currentWinner.name, targetCx, targetCy);
+    }
+
+    ctx.globalAlpha = 1;
+  }
+
+  // ── RESET ──
+  triggerReset() {
+    if (this.timer) clearTimeout(this.timer);
+    for (const p of this.particles) {
+      p.isWinner = false;
+      p.resetIdle();
+      // burst outward briefly
+      const a = Math.random() * Math.PI * 2;
+      const s = 0.002 + Math.random() * 0.004;
+      p.svx = Math.cos(a) * s; p.svy = Math.sin(a) * s;
+      p.svz = (Math.random() - 0.5) * s * 0.4;
+    }
+    this.winnerSize = 14;
+    transitionTo(STATE.SCATTER);
+    this.timer = setTimeout(() => transitionTo(STATE.IDLE), 900);
+  }
+}
+
+// ════════════════════════════════════════════════════════
+//  UTILS
+// ════════════════════════════════════════════════════════
+function easeOutBack(t) {
+  const c1 = 1.70158, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+}
+
+function transitionTo(state) {
+  appState = state;
+  updateUI();
+}
+
+// ════════════════════════════════════════════════════════
+//  UI
+// ════════════════════════════════════════════════════════
+function renderPrizePanel() {
+  const list = document.getElementById('prizeList');
+  list.innerHTML = '';
+  prizes.forEach(prize => {
+    const card = document.createElement('div');
+    card.className = 'prize-card' +
+      (prize.id === selectedPrizeId ? ' selected' : '') +
+      (prize.status === 'claimed'   ? ' claimed'  : '');
+    card.dataset.id = prize.id;
+    card.innerHTML =
+      `<span class="prize-icon">${prize.icon}</span>` +
+      `<span class="prize-name">${prize.name}</span>`;
+    if (isEditMode) {
+      const del = document.createElement('button');
+      del.className   = 'prize-del-btn';
+      del.textContent = '✕';
+      del.title       = '刪除';
+      del.addEventListener('click', e => { e.stopPropagation(); deletePrize(prize.id); });
+      card.appendChild(del);
+    } else if (prize.status !== 'claimed') {
+      card.addEventListener('click', () => {
+        if (appState !== STATE.IDLE) return;
+        selectPrize(prize.id);
+      });
+    }
+    list.appendChild(card);
+  });
+}
+
+function toggleEditMode() {
+  isEditMode = !isEditMode;
+  const btn  = document.getElementById('editPrizesBtn');
+  const form = document.getElementById('addPrizeForm');
+  btn.classList.toggle('active', isEditMode);
+  btn.textContent = isEditMode ? '✓ 完成' : '✏️ 編輯';
+  form.classList.toggle('visible', isEditMode);
+  if (!isEditMode) { selectedPrizeId = null; updateUI(); }
+  renderPrizePanel();
+}
+
+let isDark = localStorage.getItem('darkMode') === 'true';
+function applyDark() {
+  document.body.classList.toggle('dark', isDark);
+  document.getElementById('darkModeBtn').textContent = isDark ? '☀️' : '🌙';
+}
+function toggleDark() {
+  isDark = !isDark;
+  localStorage.setItem('darkMode', isDark);
+  applyDark();
+}
+applyDark();
+
+function addPrize() {
+  const icon  = document.getElementById('newPrizeIcon').value.trim()  || '🎁';
+  const name  = document.getElementById('newPrizeName').value.trim();
+  const count = Math.max(1, parseInt(document.getElementById('newPrizeCount').value) || 1);
+  if (!name) return;
+  const base = `prize_${Date.now()}`;
+  for (let i = 1; i <= count; i++) {
+    prizes.push({
+      id:     count > 1 ? `${base}_${i}` : base,
+      name:   count > 1 ? `${name} #${i}` : name,
+      icon,
+      status: 'available',
+    });
+  }
+  document.getElementById('newPrizeName').value  = '';
+  document.getElementById('newPrizeCount').value = '1';
+  renderPrizePanel();
+  saveState();
+}
+
+function deletePrize(id) {
+  const idx = prizes.findIndex(p => p.id === id);
+  if (idx === -1) return;
+  prizes.splice(idx, 1);
+  if (selectedPrizeId === id) selectedPrizeId = null;
+  renderPrizePanel();
+  saveState();
+  updateUI();
+}
+
+function selectPrize(id) {
+  selectedPrizeId = (selectedPrizeId === id) ? null : id;
+  renderPrizePanel();
+  updateUI();
+}
+
+function updateUI() {
+  const whistleBtn = document.getElementById('whistleBtn');
+  const actionBar  = document.getElementById('actionBar');
+
+  if (appState === STATE.IDLE) {
+    whistleBtn.disabled    = (selectedPrizeId === null);
+    whistleBtn.textContent = '🗳️';
+    actionBar.classList.remove('visible');
+  } else if (appState === STATE.SCATTER || appState === STATE.ZOOM) {
+    whistleBtn.disabled    = true;
+    whistleBtn.textContent = '⏳';
+    actionBar.classList.remove('visible');
+  } else if (appState === STATE.WINNER_DISPLAY) {
+    whistleBtn.disabled    = true;
+    whistleBtn.textContent = '🗳️';
+    const prize = prizes.find(p => p.id === selectedPrizeId);
+    document.getElementById('actionBarPrize').textContent =
+      prize ? `🎉 恭喜！${prize.icon} ${prize.name}` : '🎉 恭喜得獎！';
+    actionBar.classList.add('visible');
+  }
+
+  updatePoolCount();
+}
+
+function claimPrize() {
+  if (!currentWinner || !selectedPrizeId) return;
+  const prize = prizes.find(p => p.id === selectedPrizeId);
+  if (!prize) return;
+
+  prize.status = 'claimed';
+  winnersLog.push({
+    name: currentWinner.name, prizeId: selectedPrizeId,
+    prizeName: prize.name,
+    timestamp: new Date().toLocaleTimeString('zh-TW'),
+  });
+
+  permanentlyRemoved.add(currentWinner.id);
+  buildRafflePool();
+  ps.syncWithPool(rafflePool);
+
+  selectedPrizeId = null; currentWinner = null; skippedThisRound.clear();
+
+  const card = document.querySelector(`.prize-card[data-id="${prize.id}"]`);
+  if (card) { card.classList.add('claimed'); setTimeout(() => renderPrizePanel(), 500); }
+  else renderPrizePanel();
+
+  renderWinnersLog();
+  saveState();
+  transitionTo(STATE.IDLE);
+  ps.triggerReset();
+}
+
+function redrawWinner() {
+  if (!currentWinner) return;
+  skippedThisRound.add(currentWinner.id);
+  currentWinner = null;
+  saveState();
+  transitionTo(STATE.IDLE);
+  ps.triggerReset();
+}
+
+function drawWinner() {
+  const available = rafflePool.filter(p => !skippedThisRound.has(p.id));
+  if (available.length === 0) {
+    alert('所有候選人皆不在場！\n（按 💥 重置後可重新開始）');
+    return;
+  }
+  skippedThisRound.clear();
+  currentWinner = available[Math.floor(Math.random() * available.length)];
+  saveState();
+  transitionTo(STATE.SCATTER);
+  ps.triggerScatter();
+}
+
+function renderWinnersLog() {
+  const el = document.getElementById('winnersList');
+  if (!el) return;
+  el.innerHTML = winnersLog.length === 0
+    ? '<div style="color:#aaa;font-size:12px;padding:4px 0">尚無中獎紀錄</div>'
+    : winnersLog.map(w =>
+        `<div class="winner-entry"><strong>${w.name}</strong><br>${w.prizeName} · ${w.timestamp}</div>`
+      ).join('');
+}
+
+function saveWinnersCSV() {
+  if (winnersLog.length === 0) { alert('尚無中獎紀錄'); return; }
+  const date = new Date().toISOString().slice(0, 10);
+  const rows = [['Name', 'PrizeName'], ...winnersLog.map(w => [w.name, w.prizeName])];
+  const csv  = rows.map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `winners_${date}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ════════════════════════════════════════════════════════
+//  PERSISTENCE
+// ════════════════════════════════════════════════════════
+const KEY = 'trm_raffle_2026apr';
+
+function saveState() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({
+      prizes, winnersLog, selectedPrizeId,
+      permanentlyRemoved: [...permanentlyRemoved],
+      skippedThisRound:   [...skippedThisRound],
+    }));
+  } catch(e) {}
+}
+
+function hasSavedState() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+    return d && (d.winnersLog?.length > 0 || d.permanentlyRemoved?.length > 0);
+  } catch(e) { return false; }
+}
+
+function restoreState() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (!d) return;
+    // Restore full prize list (preserves GUI additions and claimed status)
+    if (d.prizes && d.prizes.length > 0) {
+      prizes.length = 0;
+      d.prizes.forEach(p => prizes.push(p));
+    }
+    if (d.permanentlyRemoved) d.permanentlyRemoved.forEach(id => permanentlyRemoved.add(id));
+    if (d.skippedThisRound)   d.skippedThisRound.forEach(id => skippedThisRound.add(id));
+    if (d.winnersLog)         winnersLog      = d.winnersLog;
+    if (d.selectedPrizeId)    selectedPrizeId = d.selectedPrizeId;
+  } catch(e) {}
+}
+
+// ════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════
+const canvas = document.getElementById('mainCanvas');
+const ps     = new ParticleSystem(canvas);
+
+async function init() {
+  // Load prizes config from prizes.json (falls back to DEFAULT_PRIZES_CONFIG)
+  if (location.protocol !== 'file:') {
+    try {
+      const resp = await fetch('./prizes.json');
+      if (resp.ok) {
+        const config = await resp.json();
+        prizes.push(...expandPrizesConfig(config));
+      }
+    } catch(e) {}
+  }
+  if (prizes.length === 0) prizes.push(...expandPrizesConfig(DEFAULT_PRIZES_CONFIG));
+
+  // Try auto-fetch CSV (works when served via HTTP server)
+  let text = null;
+  if (location.protocol !== 'file:') {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      // Use ?csv= param if provided, otherwise default to sample_attendees.csv
+      const csvParam = new URLSearchParams(location.search).get('csv') || './sample_attendees.csv';
+      const resp = await fetch(csvParam, { signal: controller.signal });
+      clearTimeout(timeout);
+      if (resp.ok) text = await resp.text();
+    } catch(e) { /* fall through to file picker */ }
+  }
+
+  if (text) {
+    await afterLoad(text);
+  } else {
+    // Fallback: show file picker (works when opened directly as file://)
+    showFilePicker();
+  }
+}
+
+function showFilePicker() {
+  const overlay = document.getElementById('loadingOverlay');
+  overlay.innerHTML = `
+    <div style="text-align:center;line-height:2.2;padding:20px">
+      <div style="font-size:22px;font-weight:700;margin-bottom:12px">🎁 Taiwan Robotics Meetup 抽獎</div>
+      <div style="font-size:14px;color:#666;margin-bottom:20px">請選擇整合名單 CSV 檔案</div>
+      <label style="
+        display:inline-block;padding:14px 28px;
+        background:#000;color:#fff;border-radius:10px;
+        font-size:15px;font-weight:700;cursor:pointer;
+        box-shadow:0 4px 16px rgba(0,0,0,0.15);
+      ">
+        📂 選擇 CSV 檔案
+        <input type="file" accept=".csv" id="csvInput" style="display:none">
+      </label>
+      <div style="font-size:12px;color:#aaa;margin-top:14px">
+        選擇「Taiwan Robotics Meetup Apr - 整合名單.csv」
+      </div>
+    </div>`;
+
+  document.getElementById('csvInput').addEventListener('change', async function() {
+    const file = this.files[0];
+    if (!file) return;
+    overlay.innerHTML = '<div class="spinner"></div><div>讀取名單中…</div>';
+    const text = await file.text();
+    await afterLoad(text);
+  });
+}
+
+async function afterLoad(text) {
+  allParticipants = parseCSV(text);
+  buildRafflePool();
+  // Wait for fonts but cap at 2s in case Google Fonts CDN is slow/offline
+  await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2000))]);
+
+  // Always hide loading overlay and start canvas FIRST,
+  // so restore banner is visible on top of the canvas (not hidden under z-index:999)
+  document.getElementById('loadingOverlay').style.display = 'none';
+  ps.syncWithPool(rafflePool.length > 0 ? rafflePool : allParticipants);
+  ps.resize();
+  ps.start();
+  renderPrizePanel();
+  renderWinnersLog();
+  updateUI();
+
+  if (hasSavedState()) {
+    const banner = document.getElementById('restoreBanner');
+    banner.classList.add('visible');
+    document.getElementById('restoreYes').onclick = () => {
+      restoreState(); buildRafflePool();
+      ps.syncWithPool(rafflePool);
+      banner.classList.remove('visible');
+      renderPrizePanel(); renderWinnersLog(); updateUI();
+    };
+    document.getElementById('restoreNo').onclick = () => {
+      localStorage.removeItem(KEY);
+      banner.classList.remove('visible');
+    };
+  }
+}
+
+// ════════════════════════════════════════════════════════
+//  EVENTS
+// ════════════════════════════════════════════════════════
+document.getElementById('whistleBtn').addEventListener('click', () => {
+  if (appState === STATE.IDLE && selectedPrizeId) drawWinner();
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (appState === STATE.WINNER_DISPLAY || appState === STATE.ZOOM) {
+    currentWinner = null;
+  }
+  ps.triggerReset();
+});
+
+document.getElementById('confirmBtn').addEventListener('click', claimPrize);
+document.getElementById('redrawBtn').addEventListener('click', redrawWinner);
+document.getElementById('darkModeBtn').addEventListener('click', toggleDark);
+document.getElementById('editPrizesBtn').addEventListener('click', toggleEditMode);
+document.getElementById('addPrizeSubmit').addEventListener('click', addPrize);
+document.getElementById('newPrizeName').addEventListener('keydown', e => { if (e.key === 'Enter') addPrize(); });
+
+document.getElementById('includeStaff').addEventListener('change', function() {
+  includeStaff = this.checked;
+  buildRafflePool();
+  ps.syncWithPool(rafflePool);
+  updatePoolCount();
+});
+
+document.getElementById('csvUpload').addEventListener('change', async function() {
+  const file = this.files[0];
+  if (!file) return;
+  const txt = document.getElementById('csvUploadText');
+  txt.textContent = '⏳ 載入中…';
+  const text = await file.text();
+  permanentlyRemoved.clear();
+  skippedThisRound.clear();
+  winnersLog = [];
+  selectedPrizeId = null;
+  currentWinner = null;
+  localStorage.removeItem(KEY);
+  allParticipants = parseCSV(text);
+  buildRafflePool();
+  ps.syncWithPool(rafflePool);
+  ps.triggerReset();
+  renderPrizePanel();
+  renderWinnersLog();
+  updateUI();
+  txt.textContent = `📂 ${file.name}`;
+  this.value = ''; // reset so same file can be re-selected
+});
+
+window.addEventListener('resize', () => ps.resize());
+
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !e.repeat) {
+    e.preventDefault();
+    if (appState === STATE.IDLE && selectedPrizeId) drawWinner();
+  }
+  if (e.code === 'Escape') {
+    if (appState === STATE.WINNER_DISPLAY || appState === STATE.ZOOM) currentWinner = null;
+    ps.triggerReset();
+  }
+  if (e.code === 'Enter' && appState === STATE.WINNER_DISPLAY) claimPrize();
+});
+
+init();
+</script>
+</body>
+</html>
