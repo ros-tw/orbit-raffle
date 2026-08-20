@@ -76,7 +76,12 @@ body {
 #csvHint { font-size: 10px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
 
 .winners-section { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
-.winners-section summary { font-size: 12px; color: var(--subtle); cursor: pointer; user-select: none; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.winners-section #winnersHeader { font-size: 12px; color: var(--subtle); user-select: none; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.winners-section #winnersHeader button { margin-left: auto; background: none; border: none; cursor: pointer; font-size: 13px; padding: 0 2px; color: var(--subtle); }
+.winners-section #winnersHeader button + button { margin-left: 0; }
+.winners-section #winnersHeader button:hover { opacity: 0.6; }
+#winnersCount { color: var(--faint); }
+#winnersList { max-height: 32vh; overflow-y: auto; }
 .winner-entry { font-size: 11px; color: var(--faint); padding: 4px 0; border-bottom: 1px solid var(--border); line-height: 1.4; }
 #saveWinnersBtn {
   margin-left: auto; background: none; border: 1px solid var(--border); border-radius: 4px;
@@ -114,6 +119,42 @@ body {
   cursor: pointer; font-family: inherit; transition: opacity 0.15s;
 }
 #addPrizeSubmit:hover { opacity: 0.8; }
+#addPersonForm { margin: 8px 0; padding: 10px; background: var(--form-bg); border-radius: 8px; }
+#addPersonSubmit {
+  width: 100%; padding: 7px; border: none; border-radius: 6px;
+  background: var(--accent-bg); color: var(--accent-fg); font-size: 13px; font-weight: 700;
+  cursor: pointer; font-family: inherit; transition: opacity 0.15s;
+}
+#addPersonSubmit:hover { opacity: 0.8; }
+#manualList { font-size: 11px; color: var(--muted); line-height: 1.9; }
+.manual-entry { display: flex; align-items: center; gap: 6px; }
+.manual-entry .m-name { color: var(--fg); font-weight: 600; }
+
+/* ── Results modal ── */
+#resultsModal {
+  position: fixed; inset: 0; z-index: 2000; display: none;
+  align-items: center; justify-content: center; background: rgba(0,0,0,0.45);
+}
+#resultsModal.visible { display: flex; }
+#resultsCard {
+  background: var(--panel-bg); color: var(--fg);
+  border: 1px solid var(--border); border-radius: 24px;
+  padding: 48px 56px; min-width: 840px; max-width: 90vw; max-height: 88vh;
+  overflow-y: auto; box-shadow: 0 20px 80px rgba(0,0,0,0.32);
+}
+#resultsCard h3 { margin: 0 0 28px; font-size: 36px; }
+#resultsBody {
+  display: grid; grid-template-columns: auto 1fr auto; column-gap: 32px;
+  align-items: baseline; font-size: 22px;
+}
+.results-row { display: contents; }
+.results-row > span { padding: 15px 0; border-bottom: 1px solid var(--border); }
+.results-prize { color: var(--fg); white-space: nowrap; }
+.results-name  { color: var(--fg); font-weight: 700; white-space: nowrap; }
+.results-org   { color: var(--fg); font-size: 17px; text-align: right; opacity: 0.75; }
+.results-empty { grid-column: 1 / -1; padding: 16px 0; color: var(--muted); font-size: 17px; }
+#resultsBtns { display: flex; gap: 16px; justify-content: flex-end; margin-top: 32px; }
+#resultsBtns .action-btn { padding: 14px 26px; font-size: 16px; }
 
 /* ── Controls ── */
 #controls { position: fixed; bottom: 28px; left: 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; z-index: 100; }
@@ -212,18 +253,41 @@ body {
   <div class="section-divider">── 設定 ──</div>
   <label id="staffToggle"><input type="checkbox" id="includeStaff"> 包含工作人員</label>
   <div id="poolCount"></div>
+  <div class="section-divider">── 現場報名補登 ──</div>
+  <div id="addPersonForm">
+    <div class="add-row">
+      <input class="add-input" id="newPersonName"  placeholder="姓名">
+      <input class="add-input" id="newPersonPhone" placeholder="電話（選填）" inputmode="tel">
+    </div>
+    <div class="add-row">
+      <button id="addPersonSubmit">＋ 加入抽獎</button>
+    </div>
+  </div>
+  <div id="manualList"></div>
   <label id="csvUploadLabel" title="載入 CSV 名單">
     <span id="csvUploadText">📂 載入名單</span>
     <input type="file" id="csvUpload" accept=".csv" style="display:none">
   </label>
-  <div id="csvHint">必要欄位：全名（或姓名 / Name）</div>
-  <details class="winners-section">
-    <summary>
-      中獎紀錄
-      <button id="saveWinnersBtn" title="匯出 JSON" onclick="event.preventDefault();saveWinnersCSV()">⬇</button>
-    </summary>
+  <div id="csvHint">必要欄位：姓名（或全名 / Name）<br>選用：狀態（非「完成/通過」者不參加）、工作人員、公司、電話、抽獎次數</div>
+  <div class="winners-section">
+    <div id="winnersHeader">
+      <span>🏅 中獎紀錄 <span id="winnersCount"></span></span>
+      <button id="showResultsBtn" title="顯示抽獎結果" onclick="showResultsModal()">🎊</button>
+      <button id="saveWinnersBtn" title="匯出 CSV" onclick="saveWinnersCSV()">⬇</button>
+    </div>
     <div id="winnersList"></div>
-  </details>
+  </div>
+</div>
+
+<div id="resultsModal">
+  <div id="resultsCard">
+    <h3>🎊 抽獎結果</h3>
+    <div id="resultsBody"></div>
+    <div id="resultsBtns">
+      <button class="action-btn" onclick="saveWinnersCSV()">⬇ 下載 CSV</button>
+      <button class="action-btn" onclick="hideResultsModal()">關閉</button>
+    </div>
+  </div>
 </div>
 
 <div id="controls">
@@ -246,11 +310,9 @@ body {
 const STATE = { IDLE:'IDLE', SCATTER:'SCATTER', ZOOM:'ZOOM', WINNER_DISPLAY:'WINNER_DISPLAY' };
 let appState = STATE.IDLE;
 
-// Prizes are loaded from prizes.json (or DEFAULT_PRIZES_CONFIG as fallback)
-const DEFAULT_PRIZES_CONFIG = [
-  { name: 'NVIDIA Brev $100 Credit', icon: '🏆', count: 2 },
-  { name: '星巴克禮券',               icon: '☕', count: 5 },
-];
+// 獎項一律從 prizes.json 讀取（每場活動自己準備，未納入 repo）
+// 找不到 prizes.json 時就是空的，請用面板的「✏️ 編輯」現場新增
+const DEFAULT_PRIZES_CONFIG = [];
 let prizes = [];
 let isEditMode = false;
 
@@ -272,7 +334,10 @@ function expandPrizesConfig(config) {
   return result;
 }
 
-let allParticipants    = [];
+let allParticipants    = [];   // csvParticipants + manualParticipants
+let csvParticipants    = [];   // from CSV
+let manualParticipants = [];   // 現場報名補登
+let manualSeq          = 0;
 let rafflePool         = [];
 let skippedThisRound   = new Set();
 let permanentlyRemoved = new Set();
@@ -311,17 +376,86 @@ function parseCSV(text) {
   })();
   const iStat  = ['狀態', 'Status', 'status'].reduce((a, k) => a !== -1 ? a : col(k), -1);
   const iStaff = ['工作人員', 'Staff', 'staff'].reduce((a, k) => a !== -1 ? a : col(k), -1);
+  const iOrg   = ['公司', '組織名稱', '單位', 'Org', 'Company'].reduce((a, k) => a !== -1 ? a : col(k), -1);
+  const iTel   = ['電話', '手機', 'Phone', 'phone', 'Mobile'].reduce((a, k) => a !== -1 ? a : col(k), -1);
+  // Optional weight column: how many raffle tickets this person holds (default 1)
+  const iWt    = ['抽獎次數', '權重', 'Weight', 'weight', 'Tickets'].reduce((a, k) => a !== -1 ? a : col(k), -1);
   return lines.slice(1).map((line, idx) => {
     const cols = splitLine(line);
     const raw  = (cols[iName]          || '').trim();
     const stat = (iStat  >= 0 ? cols[iStat]  : '') || '';
     const stf  = (iStaff >= 0 ? cols[iStaff] : '') || '';
+    const org  = (iOrg   >= 0 ? cols[iOrg]   : '') || '';
+    const tel  = (iTel   >= 0 ? cols[iTel]   : '') || '';
+    let   wt   = parseInt((iWt >= 0 ? cols[iWt] : '') || '1', 10);
+    if (!Number.isFinite(wt) || wt < 1) wt = 1;
+    wt = Math.min(wt, 10);
     if (!raw) return null;
     // If status column exists and has a value, require one of the eligible keywords
     const ELIGIBLE = ['完成', '通過', 'success', 'complete', 'approved'];
     if (iStat >= 0 && stat && !ELIGIBLE.some(k => stat.toLowerCase().includes(k.toLowerCase()))) return null;
-    return { id: idx, name: raw.replace(/\s*\([^)]*\)/g, '').trim(), isStaff: stf.length > 0 };
+    return { id: idx, name: raw.replace(/\s*\([^)]*\)/g, '').trim(),
+             org: org.trim(), phone: tel.trim(), weight: wt, isStaff: stf.length > 0 };
   }).filter(Boolean);
+}
+
+// 取電話末三碼（同名同姓時用來辨識本人）
+function phoneTail(phone) {
+  const d = String(phone || '').replace(/\D/g, '');
+  return d.length >= 3 ? d.slice(-3) : d;
+}
+
+// 合併 CSV 名單與現場補登名單
+function refreshParticipants() {
+  allParticipants = csvParticipants.concat(manualParticipants);
+  buildRafflePool();
+  ps.syncWithPool(rafflePool);
+  renderManualList();
+}
+
+function addManualPerson() {
+  const nameEl  = document.getElementById('newPersonName');
+  const phoneEl = document.getElementById('newPersonPhone');
+  const name    = nameEl.value.trim();
+  const phone   = phoneEl.value.trim();
+  if (!name) { nameEl.focus(); return; }
+  const dup = allParticipants.some(p => p.name === name);
+  if (dup && !phone &&
+      !confirm(`名單中已有「${name}」，沒填電話會分不出是誰。仍要加入嗎？`)) return;
+  manualParticipants.push({
+    id: `m${++manualSeq}`, name, org: '現場報名', phone,
+    weight: 1, isStaff: false, manual: true,
+  });
+  nameEl.value = ''; phoneEl.value = '';
+  refreshParticipants();
+  saveState();
+  nameEl.focus();
+}
+
+function removeManualPerson(id) {
+  const i = manualParticipants.findIndex(p => p.id === id);
+  if (i === -1) return;
+  manualParticipants.splice(i, 1);
+  permanentlyRemoved.delete(id);
+  skippedThisRound.delete(id);
+  if (currentWinner && currentWinner.id === id) currentWinner = null;
+  refreshParticipants();
+  saveState();
+}
+
+function renderManualList() {
+  const el = document.getElementById('manualList');
+  if (!el) return;
+  if (manualParticipants.length === 0) { el.innerHTML = ''; return; }
+  el.innerHTML = manualParticipants.map(p => {
+    const tail  = phoneTail(p.phone);
+    const won   = permanentlyRemoved.has(p.id);
+    return `<div class="manual-entry">` +
+      `<span class="m-name" style="${won ? 'text-decoration:line-through;opacity:.5' : ''}">${p.name}</span>` +
+      `<span>${tail ? '末三碼 ' + tail : '（未填電話）'}</span>` +
+      `<button class="prize-del-btn" title="移除" onclick="removeManualPerson('${p.id}')">×</button>` +
+      `</div>`;
+  }).join('');
 }
 
 function buildRafflePool() {
@@ -333,8 +467,11 @@ function buildRafflePool() {
 
 function updatePoolCount() {
   const el = document.getElementById('poolCount');
-  if (el) el.textContent =
-    `候選人：${rafflePool.filter(p => !skippedThisRound.has(p.id)).length} / ${rafflePool.length}`;
+  if (!el) return;
+  const avail   = rafflePool.filter(p => !skippedThisRound.has(p.id));
+  const tickets = avail.reduce((a, p) => a + (p.weight || 1), 0);
+  const extra   = tickets !== avail.length ? `（籤數 ${tickets}）` : '';
+  el.textContent = `候選人：${avail.length} / ${rafflePool.length}${extra}`;
 }
 
 // ════════════════════════════════════════════════════════
@@ -643,17 +780,33 @@ class ParticleSystem {
         const pulse = 0.06 + 0.04 * Math.sin(this.globalTime * 0.002);
         ctx.globalAlpha = pulse;
         ctx.fillStyle   = isDark ? '#eeeeee' : '#000000';
-        ctx.font        = `bold ${Math.round(this.winnerSize * 1.08)}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`;
-        ctx.fillText(currentWinner.name, targetCx + 3, targetCy + 3);
+        this._drawWinnerText(ctx, targetCx + 3, targetCy + 3, this.winnerSize * 1.08);
       }
 
       ctx.globalAlpha = 1;
       ctx.fillStyle   = isDark ? '#eeeeee' : '#000000';
-      ctx.font        = `bold ${Math.round(this.winnerSize)}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`;
-      ctx.fillText(currentWinner.name, targetCx, targetCy);
+      this._drawWinnerText(ctx, targetCx, targetCy, this.winnerSize);
     }
 
     ctx.globalAlpha = 1;
+  }
+
+  // 姓名 +（電話末三碼），整體置中；末三碼字小一點
+  _drawWinnerText(ctx, cx, cy, size) {
+    const F = w => `${w}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`;
+    const name     = currentWinner.name;
+    const tail     = phoneTail(currentWinner.phone);
+    const tailTxt  = tail ? `（${tail}）` : '';
+    const nameFont = 'bold ' + F(Math.round(size));
+    const tailFont = F(Math.max(14, Math.round(size * 0.4)));
+    ctx.textAlign = 'left';
+    ctx.font = nameFont; const wN = ctx.measureText(name).width;
+    let wT = 0;
+    if (tailTxt) { ctx.font = tailFont; wT = ctx.measureText(tailTxt).width; }
+    const x0 = cx - (wN + wT) / 2;
+    ctx.font = nameFont; ctx.fillText(name, x0, cy);
+    if (tailTxt) { ctx.font = tailFont; ctx.fillText(tailTxt, x0 + wN, cy); }
+    ctx.textAlign = 'center';
   }
 
   // ── RESET ──
@@ -693,6 +846,12 @@ function transitionTo(state) {
 function renderPrizePanel() {
   const list = document.getElementById('prizeList');
   list.innerHTML = '';
+  if (prizes.length === 0) {
+    list.innerHTML =
+      '<div style="font-size:12px;color:var(--muted);padding:10px 2px;line-height:1.7">' +
+      '尚未設定獎項<br>點右上 <strong>✏️ 編輯</strong> 新增，或在資料夾放一份 <code>prizes.json</code>' +
+      '</div>';
+  }
   prizes.forEach(prize => {
     const card = document.createElement('div');
     card.className = 'prize-card' +
@@ -717,6 +876,7 @@ function renderPrizePanel() {
     }
     list.appendChild(card);
   });
+  updateWinnersCount();
 }
 
 function toggleEditMode() {
@@ -809,7 +969,8 @@ function claimPrize() {
 
   prize.status = 'claimed';
   winnersLog.push({
-    name: currentWinner.name, prizeId: selectedPrizeId,
+    name: currentWinner.name, org: currentWinner.org || '',
+    tail: phoneTail(currentWinner.phone), prizeId: selectedPrizeId,
     prizeName: prize.name,
     timestamp: new Date().toLocaleTimeString('zh-TW'),
   });
@@ -817,6 +978,7 @@ function claimPrize() {
   permanentlyRemoved.add(currentWinner.id);
   buildRafflePool();
   ps.syncWithPool(rafflePool);
+  renderManualList();
 
   selectedPrizeId = null; currentWinner = null; skippedThisRound.clear();
 
@@ -828,6 +990,11 @@ function claimPrize() {
   saveState();
   transitionTo(STATE.IDLE);
   ps.triggerReset();
+
+  // 獎項全部抽完 → 自動彈出結果
+  if (prizes.length > 0 && prizes.every(p => p.status === 'claimed')) {
+    setTimeout(showResultsModal, 1200);
+  }
 }
 
 function redrawWinner() {
@@ -846,7 +1013,11 @@ function drawWinner() {
     return;
   }
   skippedThisRound.clear();
-  currentWinner = available[Math.floor(Math.random() * available.length)];
+  // Weighted draw: a person with weight N holds N tickets (still wins at most one prize)
+  const total = available.reduce((a, p) => a + (p.weight || 1), 0);
+  let   r     = Math.random() * total;
+  currentWinner = available[available.length - 1];
+  for (const p of available) { r -= (p.weight || 1); if (r < 0) { currentWinner = p; break; } }
   saveState();
   transitionTo(STATE.SCATTER);
   ps.triggerScatter();
@@ -856,16 +1027,51 @@ function renderWinnersLog() {
   const el = document.getElementById('winnersList');
   if (!el) return;
   el.innerHTML = winnersLog.length === 0
-    ? '<div style="color:#aaa;font-size:12px;padding:4px 0">尚無中獎紀錄</div>'
-    : winnersLog.map(w =>
-        `<div class="winner-entry"><strong>${w.name}</strong><br>${w.prizeName} · ${w.timestamp}</div>`
+    ? '<div style="color:var(--faint);font-size:11px;padding:4px 0">尚無中獎紀錄</div>'
+    : winnersLog.slice().reverse().map(w =>
+        `<div class="winner-entry"><strong>${w.name}${w.tail ? `（${w.tail}）` : ''}</strong>` +
+        `${w.org ? ` <span style="color:var(--muted)">${w.org}</span>` : ''}<br>` +
+        `${w.prizeName} · ${w.timestamp}</div>`
       ).join('');
+  updateWinnersCount();
+}
+
+function updateWinnersCount() {
+  const cnt = document.getElementById('winnersCount');
+  if (cnt) cnt.textContent = prizes.length ? `${winnersLog.length} / ${prizes.length}` : '';
+}
+
+// ════════════════════════════════════════════════════════
+//  RESULTS MODAL
+// ════════════════════════════════════════════════════════
+function showResultsModal() {
+  const box = document.getElementById('resultsModal');
+  const body = document.getElementById('resultsBody');
+  const unclaimed = prizes.filter(p => p.status !== 'claimed');
+  body.innerHTML =
+    (winnersLog.length === 0
+      ? '<div class="results-empty">本次尚未產生得獎者</div>'
+      : winnersLog.map(w =>
+          `<div class="results-row">` +
+          `<span class="results-prize">${w.prizeName}</span>` +
+          `<span class="results-name">${w.name}${w.tail ? `（${w.tail}）` : ''}</span>` +
+          `<span class="results-org">${w.org || ''}</span>` +
+          `</div>`).join('')) +
+    (unclaimed.length
+      ? `<div class="results-empty">未抽出：${unclaimed.map(p => p.name).join('、')}</div>`
+      : '');
+  box.classList.add('visible');
+}
+
+function hideResultsModal() {
+  document.getElementById('resultsModal').classList.remove('visible');
 }
 
 function saveWinnersCSV() {
   if (winnersLog.length === 0) { alert('尚無中獎紀錄'); return; }
   const date = new Date().toISOString().slice(0, 10);
-  const rows = [['Name', 'PrizeName'], ...winnersLog.map(w => [w.name, w.prizeName])];
+  const rows = [['姓名', '公司', '電話末三碼', '獎項', '時間'],
+                ...winnersLog.map(w => [w.name, w.org || '', w.tail || '', w.prizeName, w.timestamp || ''])];
   const csv  = rows.map(r => r.map(v => `"${v}"`).join(',')).join('\n');
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
   const url  = URL.createObjectURL(blob);
@@ -885,6 +1091,7 @@ function saveState() {
   try {
     localStorage.setItem(KEY, JSON.stringify({
       prizes, winnersLog, selectedPrizeId,
+      manualParticipants, manualSeq,
       permanentlyRemoved: [...permanentlyRemoved],
       skippedThisRound:   [...skippedThisRound],
     }));
@@ -894,7 +1101,8 @@ function saveState() {
 function hasSavedState() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || 'null');
-    return d && (d.winnersLog?.length > 0 || d.permanentlyRemoved?.length > 0);
+    return d && (d.winnersLog?.length > 0 || d.permanentlyRemoved?.length > 0
+                 || d.manualParticipants?.length > 0);
   } catch(e) { return false; }
 }
 
@@ -906,6 +1114,10 @@ function restoreState() {
     if (d.prizes && d.prizes.length > 0) {
       prizes.length = 0;
       d.prizes.forEach(p => prizes.push(p));
+    }
+    if (d.manualParticipants) {
+      manualParticipants = d.manualParticipants;
+      manualSeq = d.manualSeq || manualParticipants.length;
     }
     if (d.permanentlyRemoved) d.permanentlyRemoved.forEach(id => permanentlyRemoved.add(id));
     if (d.skippedThisRound)   d.skippedThisRound.forEach(id => skippedThisRound.add(id));
@@ -931,7 +1143,9 @@ async function init() {
       }
     } catch(e) {}
   }
-  if (prizes.length === 0) prizes.push(...expandPrizesConfig(DEFAULT_PRIZES_CONFIG));
+  if (prizes.length === 0 && DEFAULT_PRIZES_CONFIG.length > 0) {
+    prizes.push(...expandPrizesConfig(DEFAULT_PRIZES_CONFIG));
+  }
 
   // Try auto-fetch CSV (works when served via HTTP server)
   let text = null;
@@ -985,7 +1199,8 @@ function showFilePicker() {
 }
 
 async function afterLoad(text) {
-  allParticipants = parseCSV(text);
+  csvParticipants = parseCSV(text);
+  allParticipants = csvParticipants.concat(manualParticipants);
   buildRafflePool();
   // Wait for fonts but cap at 2s in case Google Fonts CDN is slow/offline
   await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2000))]);
@@ -998,14 +1213,15 @@ async function afterLoad(text) {
   ps.start();
   renderPrizePanel();
   renderWinnersLog();
+  renderManualList();
   updateUI();
 
   if (hasSavedState()) {
     const banner = document.getElementById('restoreBanner');
     banner.classList.add('visible');
     document.getElementById('restoreYes').onclick = () => {
-      restoreState(); buildRafflePool();
-      ps.syncWithPool(rafflePool);
+      restoreState();
+      refreshParticipants();
       banner.classList.remove('visible');
       renderPrizePanel(); renderWinnersLog(); updateUI();
     };
@@ -1036,6 +1252,12 @@ document.getElementById('darkModeBtn').addEventListener('click', toggleDark);
 document.getElementById('editPrizesBtn').addEventListener('click', toggleEditMode);
 document.getElementById('addPrizeSubmit').addEventListener('click', addPrize);
 document.getElementById('newPrizeName').addEventListener('keydown', e => { if (e.key === 'Enter') addPrize(); });
+document.getElementById('addPersonSubmit').addEventListener('click', addManualPerson);
+['newPersonName', 'newPersonPhone'].forEach(id =>
+  document.getElementById(id).addEventListener('keydown', e => {
+    e.stopPropagation();                       // 避免空白鍵/Enter 觸發抽獎
+    if (e.key === 'Enter') addManualPerson();
+  }));
 
 document.getElementById('includeStaff').addEventListener('change', function() {
   includeStaff = this.checked;
@@ -1056,9 +1278,10 @@ document.getElementById('csvUpload').addEventListener('change', async function()
   selectedPrizeId = null;
   currentWinner = null;
   localStorage.removeItem(KEY);
-  allParticipants = parseCSV(text);
-  buildRafflePool();
-  ps.syncWithPool(rafflePool);
+  manualParticipants = [];
+  manualSeq = 0;
+  csvParticipants = parseCSV(text);
+  refreshParticipants();
   ps.triggerReset();
   renderPrizePanel();
   renderWinnersLog();
@@ -1070,6 +1293,9 @@ document.getElementById('csvUpload').addEventListener('change', async function()
 window.addEventListener('resize', () => ps.resize());
 
 document.addEventListener('keydown', e => {
+  // 在輸入框裡打字時不觸發抽獎快捷鍵
+  const tag = (e.target.tagName || '').toUpperCase();
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target.isContentEditable) return;
   if (e.code === 'Space' && !e.repeat) {
     e.preventDefault();
     if (appState === STATE.IDLE && selectedPrizeId) drawWinner();

@@ -1,0 +1,5 @@
+[
+  { "name": "首獎",   "icon": "🏆", "count": 1 },
+  { "name": "二獎",   "icon": "🎁", "count": 2 },
+  { "name": "參加獎", "icon": "☕", "count": 5 }
+]
